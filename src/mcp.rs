@@ -18,13 +18,13 @@ const PROTOCOL: &str = "2025-06-18";
 
 fn tools() -> Value {
     json!([
-      {"name":"crawl","description":"Answer a natural-language question by walking the graph, one typed decision per hop. The default and usually the right choice.",
+      {"name":"crawl","description":"Answer a natural-language question by walking the graph, one typed decision per hop. Requires a running decision-slot engine; prefer `ontology` when one is not available.",
        "inputSchema":{"type":"object","properties":{"question":{"type":"string"},"kind":{"type":"string","description":"force the answer's class"}},"required":["question"]}},
       {"name":"search","description":"Hybrid keyword+vector search over entities.",
        "inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"},"strategy":{"type":"string","enum":["hybrid","keyword","vector"]}},"required":["query"]}},
       {"name":"think","description":"Retrieve, then synthesise a grounded answer with citations and gaps.",
        "inputSchema":{"type":"object","properties":{"question":{"type":"string"},"limit":{"type":"integer"}},"required":["question"]}},
-      {"name":"ontology","description":"Agentic typed traversal for multi-hop relational questions.",
+      {"name":"ontology","description":"Agentic typed traversal for multi-hop relational questions. The default and usually the right choice: needs only the chat model.",
        "inputSchema":{"type":"object","properties":{"question":{"type":"string"}},"required":["question"]}},
       {"name":"graph","description":"Deterministic structural match. Mermaid-ish: 'Team -->|SUPPORTS| Product', '*', '**', '*N', --shortest, --undirected.",
        "inputSchema":{"type":"object","properties":{"pattern":{"type":"string"}},"required":["pattern"]}},

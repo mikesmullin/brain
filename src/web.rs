@@ -625,7 +625,10 @@ pub(crate) async fn handle(ctx: &Ctx, route: Route, req: &Owned) -> Result<Value
         Route::Entity => entity(ctx, &req.s("slug")).await,
         Route::Class => class(ctx, &req.s("name"), req.n("offset", 0), req.n("limit", 200)).await,
         Route::Query => {
-            let mode = req.params.get("mode").cloned().unwrap_or_else(|| "crawl".into());
+            // `ontology` is the default: it needs only the chat model, while an
+            // unqualified `crawl` dies silently (empty menus) when the decision
+            // slot engine is down.
+            let mode = req.params.get("mode").cloned().unwrap_or_else(|| "ontology".into());
             query_mode(ctx, &req.s("q"), &mode, req.n("limit", 20)).await
         }
     }

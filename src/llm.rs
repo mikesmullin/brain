@@ -346,7 +346,15 @@ impl Embedder {
         if cfg.model.trim().is_empty() || cfg.model == "none" {
             return None;
         }
-        let model = cfg.model.split_once(':').map(|(_, m)| m).unwrap_or(&cfg.model).to_string();
+        // `local:` is brain's own namespace for "the endpoint is a model server
+        // that wants a bare name" (llama.cpp, ollama). Everything else is kept
+        // verbatim: a gateway in front of several model servers routes on the
+        // `provider:model` string (`systemone:h2o-lightning-4b`), so stripping
+        // the prefix here would send it a model name it cannot resolve.
+        let model = match cfg.model.split_once(':') {
+            Some((provider, rest)) if provider == "local" => rest.to_string(),
+            _ => cfg.model.clone(),
+        };
         Some(Embedder {
             url: cfg.url.clone(),
             model,

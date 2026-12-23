@@ -403,7 +403,7 @@ CREATE TABLE IF NOT EXISTS {s}.meta (
         let c = self.client().await?;
         let s = self.s();
         c.batch_execute(&format!(
-            "TRUNCATE {s}.entities, {s}.links, {s}.terms, {s}.comps;
+            "TRUNCATE {s}.entities, {s}.links, {s}.terms, {s}.comps, {s}.embeds;
              DROP INDEX IF EXISTS {s}.entities_tsv_idx;
              DROP INDEX IF EXISTS {s}.entities_cls_idx;
              DROP INDEX IF EXISTS {s}.entities_label_idx;

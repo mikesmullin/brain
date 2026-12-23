@@ -216,7 +216,7 @@
       <p>Disk is read in exactly one place — the explicit <code>reindex</code>:</p>
       <pre><button class="copy">copy</button><code>brain pg install &amp;&amp; brain pg start   <span class="c"># the shared PostgreSQL, once per machine</span>
 brain reindex                       <span class="c"># the ONE .md → index path</span>
-brain <span class="s">"which team supports the payments product?"</span>   <span class="c"># crawl is the default</span></code></pre>
+brain <span class="s">"which team supports the payments product?"</span>   <span class="c"># ontology is the default; use `brain crawl "…"` for the graph walk</span></code></pre>
       <div class="callout tip"><p><span class="lbl">Rebuilding is opt-in.</span> A command rebuilds only when the index is <em>empty</em>, and the staleness <em>check</em> is skipped too — nothing spends time detecting staleness unless you ask. The consequence is honest and worth stating: a stale index can serve slugs the files no longer have, and nothing will warn you. <code>brain reindex</code> is the whole remedy, and <code>brain reindex --check</code> asks the question deliberately.</p></div>
 
       <h3><span class="pill g">4</span> Ask for help anytime</h3>
@@ -510,7 +510,7 @@ brain call EntityJournal/jdoe Entry__add <span class="s">'msg: kicked off the mi
       <h3><code>crawl</code> — one typed decision per hop <span class="pill g">default</span></h3>
       <p>Ask in plain words. <code>crawl</code> walks the real graph to answer, and at every step the model is given a <em>menu the engine built from real edges</em> and asked exactly one typed question about it. It never writes a slug, a relation name or a path; it picks.</p>
       <pre><button class="copy">copy</button><code>brain crawl <span class="s">'which non-lead engineer supports the payments product?'</span>
-brain <span class="s">'what do beefalo eat?'</span>            <span class="c"># crawl is the default — the subcommand is optional</span>
+brain <span class="s">'what do beefalo eat?'</span>            <span class="c"># ontology is the default — the subcommand is optional</span>
 brain crawl <span class="s">'how do you craft an alchemy engine?'</span> -v   <span class="c"># print the behaviour-tree walk</span></code></pre>
       <p>Two models are involved, and the division of labour <em>is</em> the architecture: <strong>facts live in the engine, judgements live in the model.</strong> A non-autoregressive <em>decision slot</em> answers typed questions — a <code>choice</code> over a menu, or a <code>noul</code> (a truth value) about one node — in tens of milliseconds. A separate chat model phrases the final answer, and by default it <em>never sees the trace</em>: a model handed an agent's work log will describe the log, however firmly the prompt asks it not to.</p>
 

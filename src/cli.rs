@@ -6,8 +6,9 @@
 //! by implementation. Three changes from v1, all of them consequences of
 //! decisions recorded in the docs:
 //!
-//! * **`crawl` is the sixth query mode, and the default.** The other five are
-//!   unchanged.
+//! * **`ontology` is the default query mode.** `crawl` remains the richest
+//!   mode, but it needs the decision model to be up; `ontology` needs only the
+//!   chat model, so it is the right default while a slot engine is down.
 //! * **`pg` replaces `db/pgdata/`.** The index lives in a shared PostgreSQL
 //!   instance, one schema per brain, started on request and never implicitly.
 //! * **`web` replaces `viz`.** The point cloud and the in-page agent are gone;
@@ -71,13 +72,13 @@ verify brain integrity:
   bench       run a dataset's benchmark suite (see docs/BENCHMARK.md)
 
 query your brain: (all 6 run against the index — milliseconds)
-  crawl       walk the graph, one typed decision per hop (DEFAULT)
+  crawl       walk the graph, one typed decision per hop (needs the decision model)
   search      hybrid vector+BM25+RRF
   think       search + final LLM synthesis (answer/citations/gaps)
-  ontology    LLM-driven graph traversal (natural language)
+  ontology    LLM-driven graph traversal (natural language) (DEFAULT)
   graph       deterministic pattern-match (Mermaid-ish syntax; *N, --shortest)
   graphql     deterministic traversal (GraphQL-ish syntax)
-  web         browse the brain as a wiki, with crawl behind the search bar
+  web         browse the brain as a wiki, with ontology behind the search bar
 
 host your brain for external AI:
   mcp         launch MCP server (thin adapter over the same query surface)
@@ -534,7 +535,7 @@ Examples:
 Description:
     Browse the brain as a wiki: one page per entity, its fields rendered as a
     reading page, its relations as links, and a search bar at the top that runs
-    `crawl` by default.
+    `ontology` by default.
 
     This replaces v1's `viz`. The WebGL point cloud and the in-page sidebar
     agent are both gone on purpose — two million dots on screen was a demo, not
@@ -610,7 +611,7 @@ Examples:
         "crawl" => r#"Usage:
     brain crawl <question> [--start <slug>] [--kind <Class>] [--steps N]
                 [--no-finalizer] [--trace] [-v] [--json]
-    brain "<question>"                      # crawl is the default mode
+    brain "<question>"                      # ontology is the default mode
 
 Description:
     Answer a natural-language question by walking the real graph, one typed
@@ -677,11 +678,13 @@ Examples:
 "#,
         "ontology" => r#"Usage:
     brain ontology [--max-turns N] [--json] <question>
+    brain "<question>"                      # ontology is the default mode
 
 Description:
     LLM-driven typed graph traversal. A tool-using agent walks typed edges over
     deterministic search/get/paths/list tools, so it can never name an entity
-    that does not exist.
+    that does not exist. The default query mode: it needs only the chat model,
+    where `crawl` also needs a running decision slot.
 
 Options:
     --max-turns   tool-call budget (default: 20, or $BRAIN_MAX_TURNS)

@@ -31,7 +31,7 @@ Same idea as v1, same data on disk, almost nothing the same underneath.
 | Index | pglite (WASM Postgres, in-process) | PostgreSQL 18 + pgvector, one schema per brain |
 | A server | required | optional — every command works without one |
 | T-box | components / classes / relations | …plus six OWL axioms, each checked by a named invariant |
-| Ways to ask | five | six — `crawl` is new, and the default |
+| Ways to ask | five | six — `ontology` is the default; `crawl` is new |
 | Browser | a WebGL point cloud + a sidebar agent | a wiki, written in Rust → wasm |
 
 The `.md` format is unchanged and `schema.yaml` is read as-is, so migrating a v1
@@ -57,9 +57,14 @@ of milliseconds, and a chat model phrases the answer. By default the chat model
 never sees the trace, because a model handed an agent's work log will describe
 the log however firmly you ask it not to.
 
-The other five modes are unchanged: `search` (BM25-shaped keyword + pgvector,
-fused with RRF), `think` (retrieve, then synthesise with citations and gaps),
-`ontology` (an agent walking typed edges through deterministic tools), `graph`
+`crawl` is not the default mode: it needs the decision-slot engine to be up, and
+without one it returns empty menus. `ontology` needs only the chat model, so it
+is what a bare `brain '<question>'`, the wiki search bar, `/api/query` and the
+MCP tools pick by default.
+
+The other modes: `search` (BM25-shaped keyword + pgvector, fused with RRF),
+`think` (retrieve, then synthesise with citations and gaps), `ontology` (an
+agent walking typed edges through deterministic tools — the default), `graph`
 (Mermaid-ish pattern match), `graphql` (projection from a known root).
 
 ### Where a corpus comes from
@@ -85,6 +90,52 @@ brain corpus pull --alias alpha --json  # one corpus, machine-readable
 `subdir: .brain` is the fact the old single-repo clone could not express: a
 coordination repo holds its brain in a subdirectory, while a repo that *is* a
 brain has `db/` at its root. Both work; the file says which.
+
+### Authentication is git's, not brain's
+
+Nothing in brain stores a credential: it runs `git clone` / `git fetch` and inherits
+whatever the environment offers. Two shapes work well in a container.
+
+**A token, over HTTPS,** read from a mounted file rather than an argument:
+
+```ini
+# branch/env
+GIT_CONFIG_COUNT=1
+GIT_CONFIG_KEY_0=credential.helper
+GIT_CONFIG_VALUE_0=store --file=/etc/git/credentials
+```
+with the file holding one line, `https://oauth2:<token>@git.example.com`.
+
+**A read-only deploy key per repository, over ssh.** This is the shape to prefer when
+each corpus lives in its own repository and the host refuses to register one key in two
+places — then a mounted ssh config maps a *host alias* to each corpus's key:
+
+```ini
+Host corpus-alpha
+  HostName git.example.com
+  User git
+  IdentityFile /etc/git/ssh/alpha
+  IdentitiesOnly yes
+  UserKnownHostsFile /etc/git/ssh/known_hosts
+```
+
+```yaml
+corpora:
+  alpha: { repo: "corpus-alpha:alpha/coord.git", ref: main, subdir: .brain }
+```
+
+```sh
+GIT_SSH_COMMAND="ssh -F /etc/git/ssh/config"   # selects the config, and so the key
+```
+
+The alias is not decoration. ssh offers identities in order and stops at the **first
+one the server accepts**, so a single `-i keyA -i keyB -i keyC` authenticates every
+clone as `keyA` and is then refused per repository (`Permission to … denied to deploy
+key`) — the failure looks like a permissions bug in the host, not like a key-selection
+problem in your config. One host alias per key is what makes multi-corpus ssh work.
+
+Either way the credential is deployment configuration: GSM/ESO, a mounted Secret, mode
+`0400`. It never enters the image, a `corpora.yaml`, or a command line.
 
 `pull` is shallow (`--depth 1`), so a refresh costs one fetch of the delta rather
 than a re-clone, and it **skips the reindex when the SHA did not move**. A corpus
@@ -157,7 +208,7 @@ a table called `entities`.
 ./dev.sh                # http://127.0.0.1:4321
 ```
 
-One page per entity, its relations as links, and a search bar that runs `crawl`.
+One page per entity, its relations as links, and a search bar that runs `ontology`.
 
 ### One server, many brains
 

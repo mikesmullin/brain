@@ -184,15 +184,16 @@ async fn run(argv: Vec<String>) -> Result<i32> {
         return Ok(0);
     }
 
-    // `brain "<question>"` — crawl is the default mode. A single word that is
-    // not a command is still a typo, not a question, so the fallback needs
-    // whitespace or a question mark before it will run.
+    // `brain "<question>"` — ontology is the default mode: it needs only the
+    // chat model, while crawl also needs a running decision slot. A single word
+    // that is not a command is still a typo, not a question, so the fallback
+    // needs whitespace or a question mark before it will run.
     let (cmd, rest) = if cli::COMMANDS.contains(&cmd.as_str()) {
         (cmd, rest)
     } else if cmd.contains(char::is_whitespace) || cmd.ends_with('?') {
         let mut r = vec![cmd];
         r.extend(rest);
-        ("crawl".to_string(), r)
+        ("ontology".to_string(), r)
     } else {
         eprintln!("unknown command: {cmd}\n");
         show(cli::HELP);

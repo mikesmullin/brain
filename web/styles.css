@@ -265,6 +265,49 @@ h2 {
     color: var(--ink-dim);
 }
 
+/* Pipe tables (app/src/md.rs). A table is wider than the measure more often
+ * than not — the corpus is full of deployment matrices — so the table scrolls
+ * inside its own box instead of widening the reading column. The table itself
+ * keeps real table layout (`width: auto`), which shrink-wraps a two-column
+ * table and lets a twelve-column one overflow into the scroller. */
+.prose .table-wrap {
+    margin: 0.6em 0 1.3em;
+    overflow-x: auto;
+}
+.prose table {
+    border-collapse: collapse;
+    font-family: var(--sans);
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+.prose th,
+.prose td {
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: left;
+    vertical-align: top;
+}
+.prose th {
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+    font: 600 11.5px/1.5 var(--sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    white-space: nowrap;
+}
+.prose td { color: var(--ink); }
+.prose td code { font-size: 0.88em; }
+.prose tbody tr:last-child td { border-bottom: 0; }
+.prose tbody tr:hover td { background: var(--bg-sunken); }
+
+.prose hr {
+    margin: 1.6em 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+.prose img { max-width: 100%; height: auto; border-radius: var(--radius); }
+
 dl.fields { margin: 0; display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 7px 20px; }
 dl.fields dt {
   font: 400 13px/1.5 var(--mono); color: var(--ink-faint);
