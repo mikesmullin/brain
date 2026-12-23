@@ -619,6 +619,21 @@ async fn route(
             json_response(&answer.body, head_only).status(answer.status)
         }
 
+        // ---- Streamable-HTTP MCP (read-only search & query) -----------------
+        // Exposes JSON-RPC 2.0 over POST /mcp (multi-brain, optional `db` arg)
+        // and POST /<db>/mcp (pinned to one brain) so agents like dev-chat's
+        // Ryan can search and query the hosted knowledgebase directly.
+        ("POST", "/mcp") => handle_mcp(srv, body, None, head_only).await,
+        ("POST", p) if p.ends_with("/mcp") => {
+            let trimmed = p.trim_start_matches('/');
+            if let Some(db) = trimmed.strip_suffix("/mcp") {
+                if !db.is_empty() && !db.contains('/') {
+                    return handle_mcp(srv, body, Some(db), head_only).await;
+                }
+            }
+            not_found(head_only)
+        }
+
         ("GET" | "HEAD", "/api/meta") => api(srv, Route::Meta, query, head_only).await,
         ("GET", "/api/entity") => api(srv, Route::Entity, query, head_only).await,
         ("GET", "/api/class") => api(srv, Route::Class, query, head_only).await,
@@ -952,6 +967,7 @@ trait WithStatus {
 impl WithStatus for Response {
     fn status(self, code: u16) -> Response {
         let reason = match code {
+            202 => "Accepted",
             400 => "Bad Request",
             401 => "Unauthorized",
             403 => "Forbidden",
@@ -1006,6 +1022,41 @@ fn redirect(location: &str, head_only: bool) -> Response {
 
 fn not_found(head_only: bool) -> Response {
     json_response(&json!({"error": "not_found"}), head_only).status(404)
+}
+
+async fn handle_mcp(
+    srv: &Arc<Server>,
+    body: &[u8],
+    fixed_db: Option<&str>,
+    head_only: bool,
+) -> Response {
+    let Some(multi) = srv.brains.read().await.clone() else {
+        return json_response(
+            &json!({"error": "unavailable", "detail": "database not ready"}),
+            head_only,
+        )
+        .status(503);
+    };
+    let reply = crate::mcp::handle_http(&multi, body, fixed_db).await;
+    match reply.body {
+        Some(v) => {
+            let r = json_response(&v, head_only);
+            if reply.status == 200 { r } else { r.status(reply.status) }
+        }
+        None => {
+            let head = format!(
+                "HTTP/1.1 {} {}\r\nContent-Length: 0\r\nCache-Control: no-store\r\n\
+                 Connection: keep-alive\r\n\r\n",
+                reply.status,
+                if reply.status == 202 { "Accepted" } else { "No Content" }
+            );
+            if head_only {
+                Response::HeadOnly(head.into_bytes())
+            } else {
+                Response::Full(head.into_bytes())
+            }
+        }
+    }
 }
 
 // ── HTTP parsing ───────────────────────────────────────────────────────────
